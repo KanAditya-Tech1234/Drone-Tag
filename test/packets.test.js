@@ -87,6 +87,36 @@ test('the current packet format { id, lat, lon, Alt, Alt_R, d_x, d_y, d_z } is s
   assert.equal((await (await fetch(base + '/api/packet/1005')).json()).count, 2);
 });
 
+test('FlightId, BatteryHealth and BatteryStatus are stored; the two numbers take any whole number', async () => {
+  const full = { id: '1006', lat: 23.078143, lon: 72.531243, Alt: 16.5, Alt_R: 'AGL', d_x: 0.32, d_y: -0.18, d_z: 0.19,
+    FlightId: 12, BatteryHealth: 96, BatteryStatus: 'GOOD' };
+  const res = await send(full);
+  assert.equal(res.status, 201);
+  assert.equal((await res.json()).ignoredFields, undefined, 'every field is recognised');
+  let p = (await (await fetch(base + '/api/packet/1006')).json()).packets[0];
+  assert.deepEqual([p.flightId, p.batteryHealth, p.batteryStatus], [12, 96, 'GOOD']);
+
+  // no range limit (large, negative), and numbers sent as text
+  assert.equal((await send({ ...full, FlightId: 9007199254740991, BatteryHealth: -250 })).status, 201);
+  assert.equal((await send({ ...full, FlightId: '77', BatteryHealth: '-3', BatteryStatus: 'LOW' })).status, 201);
+  const list = (await (await fetch(base + '/api/packet/1006')).json()).packets;
+  assert.deepEqual(list.map(x => [x.flightId, x.batteryHealth, x.batteryStatus]), [[12, 96, 'GOOD'], [9007199254740991, -250, 'GOOD'], [77, -3, 'LOW']]);
+
+  // decimals / words are refused with clear messages
+  const bad = await send({ ...full, FlightId: 12.5, BatteryHealth: 'high', BatteryStatus: { a: 1 } });
+  assert.equal(bad.status, 400);
+  assert.deepEqual((await bad.json()).errors, [
+    'FlightId must be a whole number',
+    'BatteryHealth must be a whole number',
+    'BatteryStatus must be text up to 40 characters (e.g. "GOOD", "LOW")',
+  ]);
+
+  // older packets without the new fields still work: stored as null
+  assert.equal((await send({ id: '1007', lat: 23.07, lon: 72.53 })).status, 201);
+  p = (await (await fetch(base + '/api/packet/1007')).json()).packets[0];
+  assert.deepEqual([p.flightId, p.batteryHealth, p.batteryStatus], [null, null, null]);
+});
+
 test('other spellings, numbers as text and a missing Content-Type are accepted', async () => {
   const res = await send(
     { ID: 'PKT-02', Latitude: '23.06', Longitude: '72.53', alt: '15', altitude_reference: 44.2, detla_x: '1', detla_y: 2, detla_z: -3, Timestamp: '2026-11-21 10:00:00', battery: 80 },

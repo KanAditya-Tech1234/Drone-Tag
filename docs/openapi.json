@@ -42,7 +42,7 @@
     },
     {
       "name": "Data packets",
-      "description": "id, lat, lon, Alt, Alt_R, d_x / d_y / d_z. Shown live on the dashboard's Data packets page. No login."
+      "description": "id, lat, lon, Alt, Alt_R, d_x / d_y / d_z, FlightId, BatteryHealth, BatteryStatus. Shown live on the dashboard's Data packets page. No login."
     },
     {
       "name": "Dashboard",
@@ -638,7 +638,7 @@
           "Data packets"
         ],
         "summary": "Send a data packet (or a batch of up to 100)",
-        "description": "Body: one packet as a JSON object, or up to 100 packets as a JSON array (all are stored, or none if any is invalid).\nFormat: `{\"id\": \"1005\", \"lat\": 23.078143, \"lon\": 72.531243, \"Alt\": 16.5, \"Alt_R\": \"AGL\", \"d_x\": 0.32, \"d_y\": -0.18, \"d_z\": 0.19}`.\nOnly `id`, `lat` and `lon` are required; missing values are stored as `null`. `id` may be text or a whole number.\n\nField names ignore case, spaces, `_` and `-` (`Alt_R` = `alt_r` = `AltR`; `d_x` = `dx`). The earlier long names\nalso work: `TrackerId`, `Latitude`, `long` / `Longitude`, `Altitude`, `Altitude Reference`, `delta_x` / `deltaX` (and `detla_x`).\nNumbers may be sent as text (`\"16.5\"`).\nUnknown fields are not stored and are listed in `ignoredFields`. A missing or wrong `Content-Type` is fine.\n\nEvery new packet appears at once, without refreshing, on the dashboard page **Data packets** (`/packets`).",
+        "description": "Body: one packet as a JSON object, or up to 100 packets as a JSON array (all are stored, or none if any is invalid).\nFormat: `{\"id\": \"1005\", \"lat\": 23.078143, \"lon\": 72.531243, \"Alt\": 16.5, \"Alt_R\": \"AGL\", \"d_x\": 0.32, \"d_y\": -0.18, \"d_z\": 0.19, \"FlightId\": 12, \"BatteryHealth\": 96, \"BatteryStatus\": \"GOOD\"}`.\n`FlightId` and `BatteryHealth` take any whole number (no range limit); `BatteryStatus` is text up to 40 characters.\nOnly `id`, `lat` and `lon` are required; missing values are stored as `null`. `id` may be text or a whole number.\n\nField names ignore case, spaces, `_` and `-` (`Alt_R` = `alt_r` = `AltR`; `d_x` = `dx`). The earlier long names\nalso work: `TrackerId`, `Latitude`, `long` / `Longitude`, `Altitude`, `Altitude Reference`, `delta_x` / `deltaX` (and `detla_x`).\nNumbers may be sent as text (`\"16.5\"`).\nUnknown fields are not stored and are listed in `ignoredFields`. A missing or wrong `Content-Type` is fine.\n\nEvery new packet appears at once, without refreshing, on the dashboard page **Data packets** (`/packets`).",
         "requestBody": {
           "required": true,
           "content": {
@@ -669,7 +669,10 @@
                     "Alt_R": "AGL",
                     "d_x": 0.32,
                     "d_y": -0.18,
-                    "d_z": 0.19
+                    "d_z": 0.19,
+                    "FlightId": 12,
+                    "BatteryHealth": 96,
+                    "BatteryStatus": "GOOD"
                   }
                 },
                 "batch": {
@@ -684,6 +687,9 @@
                       "d_x": 0.35,
                       "d_y": -0.16,
                       "d_z": 0.21,
+                      "FlightId": 12,
+                      "BatteryHealth": 95,
+                      "BatteryStatus": "GOOD",
                       "Timestamp": "2026-11-21 10:00:01"
                     },
                     {
@@ -695,6 +701,9 @@
                       "d_x": 0.38,
                       "d_y": -0.15,
                       "d_z": 0.22,
+                      "FlightId": 12,
+                      "BatteryHealth": 95,
+                      "BatteryStatus": "GOOD",
                       "Timestamp": "2026-11-21 10:00:02"
                     }
                   ]
@@ -2452,6 +2461,22 @@
             "description": "Delta z",
             "example": 0.19
           },
+          "FlightId": {
+            "type": "integer",
+            "description": "Flight number: any whole number (no range limit); also accepted as text \"12\"",
+            "example": 12
+          },
+          "BatteryHealth": {
+            "type": "integer",
+            "description": "Battery health: any whole number (no range limit); also accepted as text",
+            "example": 96
+          },
+          "BatteryStatus": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Battery status text, e.g. \"GOOD\", \"LOW\", \"CHARGING\", \"CRITICAL\"",
+            "example": "GOOD"
+          },
           "Timestamp": {
             "type": "string",
             "description": "Optional device time, IST \"YYYY-MM-DD HH:MM:SS\". Without it the arrival time is used.",
@@ -2502,6 +2527,18 @@
           },
           "deltaZ": {
             "type": "number",
+            "nullable": true
+          },
+          "flightId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "batteryHealth": {
+            "type": "integer",
+            "nullable": true
+          },
+          "batteryStatus": {
+            "type": "string",
             "nullable": true
           },
           "timestamp": {

@@ -159,13 +159,13 @@ scrypt hashes). Set `SESSION_SECRET` so logins survive a restart.
 
 ### Data packets (live table)
 
-Drones send packets `{ "id": "1005", "lat": 23.078143, "lon": 72.531243, "Alt": 16.5, "Alt_R": "AGL", "d_x": 0.32, "d_y": -0.18, "d_z": 0.19 }`
+Drones send packets `{ "id": "1005", "lat": 23.078143, "lon": 72.531243, "Alt": 16.5, "Alt_R": "AGL", "d_x": 0.32, "d_y": -0.18, "d_z": 0.19, "FlightId": 12, "BatteryHealth": 96, "BatteryStatus": "GOOD" }`
 (the earlier long names `long`, `Altitude`, `Altitude Reference`, `delta_x` ... still work) to
 `POST /api/packet` (one packet, or up to 100 in a JSON array). They are stored in `db.json` (the newest 5,000)
 and read back with `GET /api/packet` / `GET /api/packet/<id>`.
 
 The dashboard menu has **Data packets** (`/packets`): a table with time (IST), ID, latitude, longitude, altitude,
-altitude reference and Δx / Δy / Δz, newest at the top. New packets appear **without refreshing**: the server
+altitude reference, Δx / Δy / Δz, flight ID, battery health and battery status (coloured: green fine, saffron low, red critical), newest at the top. New packets appear **without refreshing**: the server
 pushes each one the moment it is stored over `GET /api/packet-stream` (Server-Sent Events, built into every
 browser). New rows flash briefly.
 - **Drone** chooses one drone or all drones.

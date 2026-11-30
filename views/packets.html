@@ -33,11 +33,12 @@
   <div class="gps-wrap tall">
     <table class="gps packets">
       <thead><tr>
-        <th>Time (IST)</th><th>ID</th><th class="num">Latitude</th><th class="num">Longitude</th>
+        <th>Time (IST)</th><th>ID</th><th class="num">Flight ID</th><th class="num">Latitude</th><th class="num">Longitude</th>
         <th class="num">Altitude (m)</th><th>Altitude reference</th>
         <th class="num">Δx</th><th class="num">Δy</th><th class="num">Δz</th>
+        <th class="num">Battery health</th><th>Battery status</th>
       </tr></thead>
-      <tbody id="rows"><tr class="empty-row"><td colspan="9">Loading data packets…</td></tr></tbody>
+      <tbody id="rows"><tr class="empty-row"><td colspan="12">Loading data packets…</td></tr></tbody>
     </table>
   </div>
   <p class="muted" style="font-size:13px;margin:0" id="foot">The table shows up to 500 packets. The server keeps the latest 5,000 packets of all drones;
@@ -57,16 +58,29 @@
   let paused = false;
   let held = [];            // packets that arrived while paused (shown on Resume)
 
-  const empty = text => `<tr class="empty-row"><td colspan="9">${text}</td></tr>`;
+  const empty = text => `<tr class="empty-row"><td colspan="12">${text}</td></tr>`;
   const num = (v, digits) => v === null || v === undefined || v === '' ? '<span class="muted">–</span>'
     : DT.esc(typeof v === 'number' ? (digits === undefined ? String(+v.toFixed(4)) : v.toFixed(digits)) : v);
+  // Battery status as a coloured label: green = fine, saffron = low, red = critical, grey = anything else.
+  const STATUS_KIND = {
+    good: 'ok', ok: 'ok', normal: 'ok', full: 'ok', healthy: 'ok', charged: 'ok',
+    low: 'warn', warning: 'warn', warn: 'warn', medium: 'warn', charging: 'warn',
+    critical: 'bad', empty: 'bad', error: 'bad', fault: 'bad', dead: 'bad', bad: 'bad',
+  };
+  const batteryStatus = v => {
+    if (v === null || v === undefined || v === '') return '<span class="muted">–</span>';
+    const kind = STATUS_KIND[String(v).toLowerCase().replace(/[\s_-]/g, '')] || 'other';
+    return `<span class="batt batt-${kind}">${DT.esc(v)}</span>`;
+  };
   const rowHtml = (p, isNew) => `
     <tr class="${isNew ? 'new-row' : ''}">
       <td>${DT.ist(DT.recTime(p))}${p.timeSource === 'server' ? ' <span class="src">(received)</span>' : ''}</td>
       <td>${DT.esc(p.trackerId)}</td>
+      <td class="num">${num(p.flightId)}</td>
       <td class="num">${num(p.lat, 6)}</td><td class="num">${num(p.long, 6)}</td>
       <td class="num">${num(p.altitude)}</td><td>${num(p.altitudeReference)}</td>
       <td class="num">${num(p.deltaX)}</td><td class="num">${num(p.deltaY)}</td><td class="num">${num(p.deltaZ)}</td>
+      <td class="num">${num(p.batteryHealth)}</td><td>${batteryStatus(p.batteryStatus)}</td>
     </tr>`;
 
   function setCount() {

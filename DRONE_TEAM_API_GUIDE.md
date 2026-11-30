@@ -233,7 +233,10 @@ Content-Type: application/json
   "Alt_R": "AGL",
   "d_x": 0.32,
   "d_y": -0.18,
-  "d_z": 0.19
+  "d_z": 0.19,
+  "FlightId": 12,
+  "BatteryHealth": 96,
+  "BatteryStatus": "GOOD"
 }
 ```
 
@@ -245,17 +248,20 @@ Content-Type: application/json
 | `Alt` | Altitude (metres) | no | number |
 | `Alt_R` | Altitude reference | no | text up to 40 characters (e.g. `MSL`, `AGL`) **or** a number |
 | `d_x`, `d_y`, `d_z` | Deltas | no | numbers |
+| `FlightId` | Flight number | no | any whole number (no range limit); text like `"12"` is also accepted |
+| `BatteryHealth` | Battery health | no | any whole number (no range limit) |
+| `BatteryStatus` | Battery status | no | text up to 40 characters, e.g. `GOOD`, `LOW`, `CHARGING`, `CRITICAL` |
 | `Timestamp` | Device time | no | IST `YYYY-MM-DD HH:MM:SS` (else the arrival time is used) |
 
 - Field names ignore case, `_`, `-` and spaces (`Alt_R` = `alt_r` = `AltR`). The earlier long names still work: `long`, `Altitude`, `Altitude Reference`, `delta_x` ... Numbers may be sent as text.
 - Up to **100 packets in one request** as a JSON array: all are stored, or none if any is invalid.
 - Reply `201`: `{"status":"ok","intervalMs":5000,"packetId":"…","seq":12}`. Unknown fields are listed in `ignoredFields` and not stored.
 - Invalid → `400` with every problem in `errors`.
-- Read back: `GET /api/packet/1005` (one drone) or `GET /api/packet` (all), oldest first, `?since=<seq>`, `?limit=N`. The reply names the fields `trackerId, lat, long, altitude, altitudeReference, deltaX, deltaY, deltaZ`.
+- Read back: `GET /api/packet/1005` (one drone) or `GET /api/packet` (all), oldest first, `?since=<seq>`, `?limit=N`. The reply names the fields `trackerId, lat, long, altitude, altitudeReference, deltaX, deltaY, deltaZ, flightId, batteryHealth, batteryStatus`.
 - Live feed: `GET /api/packet-stream` (Server-Sent Events). The dashboard page **Data packets** shows every new packet at once, without refreshing.
 
 ```bash
-curl -X POST "https://drone-tag-hixr.onrender.com/api/packet" -H "Content-Type: application/json" -d "{\"id\":\"1005\",\"lat\":23.078143,\"lon\":72.531243,\"Alt\":16.5,\"Alt_R\":\"AGL\",\"d_x\":0.32,\"d_y\":-0.18,\"d_z\":0.19}"
+curl -X POST "https://drone-tag-hixr.onrender.com/api/packet" -H "Content-Type: application/json" -d "{\"id\":\"1005\",\"lat\":23.078143,\"lon\":72.531243,\"Alt\":16.5,\"Alt_R\":\"AGL\",\"d_x\":0.32,\"d_y\":-0.18,\"d_z\":0.19,\"FlightId\":12,\"BatteryHealth\":96,\"BatteryStatus\":\"GOOD\"}"
 ```
 
 ---

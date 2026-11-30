@@ -704,7 +704,7 @@
     },
     {
       "name": "7. Data packets",
-      "description": "Data packet API: { id, lat, lon, Alt, Alt_R, d_x, d_y, d_z }. Open the dashboard page \"Data packets\" (/packets) while sending: new packets appear in the table without refreshing.",
+      "description": "Data packet API: { id, lat, lon, Alt, Alt_R, d_x, d_y, d_z, FlightId, BatteryHealth, BatteryStatus }. Open the dashboard page \"Data packets\" (/packets) while sending: new packets appear in the table without refreshing.",
       "item": [
         {
           "name": "Send a data packet",
@@ -742,7 +742,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"id\": \"1005\",\n  \"lat\": 23.078143,\n  \"lon\": 72.531243,\n  \"Alt\": 16.5,\n  \"Alt_R\": \"AGL\",\n  \"d_x\": 0.32,\n  \"d_y\": -0.18,\n  \"d_z\": 0.19\n}",
+              "raw": "{\n  \"id\": \"1005\",\n  \"lat\": 23.078143,\n  \"lon\": 72.531243,\n  \"Alt\": 16.5,\n  \"Alt_R\": \"AGL\",\n  \"d_x\": 0.32,\n  \"d_y\": -0.18,\n  \"d_z\": 0.19,\n  \"FlightId\": 12,\n  \"BatteryHealth\": 96,\n  \"BatteryStatus\": \"GOOD\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -786,7 +786,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "[\n  {\n    \"id\": \"1005\",\n    \"lat\": 23.07816,\n    \"lon\": 72.53126,\n    \"Alt\": 16.8,\n    \"Alt_R\": \"AGL\",\n    \"d_x\": 0.35,\n    \"d_y\": -0.16,\n    \"d_z\": 0.21\n  },\n  {\n    \"id\": \"1005\",\n    \"lat\": 23.078178,\n    \"lon\": 72.531277,\n    \"Alt\": 17.1,\n    \"Alt_R\": \"AGL\",\n    \"d_x\": 0.38,\n    \"d_y\": -0.15,\n    \"d_z\": 0.22\n  },\n  {\n    \"id\": \"1005\",\n    \"lat\": 23.078195,\n    \"lon\": 72.531294,\n    \"Alt\": 17.4,\n    \"Alt_R\": \"MSL\",\n    \"d_x\": 0.41,\n    \"d_y\": -0.13,\n    \"d_z\": 0.24\n  }\n]",
+              "raw": "[\n  {\n    \"id\": \"1005\",\n    \"lat\": 23.07816,\n    \"lon\": 72.53126,\n    \"Alt\": 16.8,\n    \"Alt_R\": \"AGL\",\n    \"d_x\": 0.35,\n    \"d_y\": -0.16,\n    \"d_z\": 0.21,\n    \"FlightId\": 12,\n    \"BatteryHealth\": 95,\n    \"BatteryStatus\": \"GOOD\"\n  },\n  {\n    \"id\": \"1005\",\n    \"lat\": 23.078178,\n    \"lon\": 72.531277,\n    \"Alt\": 17.1,\n    \"Alt_R\": \"AGL\",\n    \"d_x\": 0.38,\n    \"d_y\": -0.15,\n    \"d_z\": 0.22,\n    \"FlightId\": 12,\n    \"BatteryHealth\": 94,\n    \"BatteryStatus\": \"GOOD\"\n  },\n  {\n    \"id\": \"1005\",\n    \"lat\": 23.078195,\n    \"lon\": 72.531294,\n    \"Alt\": 17.4,\n    \"Alt_R\": \"MSL\",\n    \"d_x\": 0.41,\n    \"d_y\": -0.13,\n    \"d_z\": 0.24,\n    \"FlightId\": 12,\n    \"BatteryHealth\": 30,\n    \"BatteryStatus\": \"LOW\"\n  }\n]",
               "options": {
                 "raw": {
                   "language": "json"
@@ -808,7 +808,7 @@
                   "const j = pm.response.json();",
                   "pm.test('Packets have all fields', () => {",
                   "  const p = j.packets[j.packets.length - 1];",
-                  "  ['trackerId', 'lat', 'long', 'altitude', 'altitudeReference', 'deltaX', 'deltaY', 'deltaZ'].forEach(k => pm.expect(p).to.have.property(k));",
+                  "  ['trackerId', 'lat', 'long', 'altitude', 'altitudeReference', 'deltaX', 'deltaY', 'deltaZ', 'flightId', 'batteryHealth', 'batteryStatus'].forEach(k => pm.expect(p).to.have.property(k));",
                   "});"
                 ]
               }
@@ -899,14 +899,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"id\": \"1005\",\n  \"lat\": 123.4,\n  \"d_x\": \"abc\"\n}",
+              "raw": "{\n  \"id\": \"1005\",\n  \"lat\": 123.4,\n  \"d_x\": \"abc\",\n  \"FlightId\": 1.5\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "lat out of range, lon missing, d_x not a number."
+            "description": "lat out of range, lon missing, d_x not a number, FlightId not a whole number."
           }
         }
       ]
