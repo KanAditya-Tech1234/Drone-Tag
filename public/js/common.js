@@ -153,6 +153,18 @@
     return control;
   }
 
+  // Battery status as a coloured label: green = fine, saffron = low, red = critical, grey = anything else.
+  const BATTERY_KIND = {
+    good: 'ok', ok: 'ok', normal: 'ok', full: 'ok', healthy: 'ok', charged: 'ok',
+    low: 'warn', warning: 'warn', warn: 'warn', medium: 'warn', charging: 'warn',
+    critical: 'bad', empty: 'bad', error: 'bad', fault: 'bad', dead: 'bad', bad: 'bad',
+  };
+  function batteryLabel(v) {
+    if (v === null || v === undefined || v === '') return '<span class="muted">–</span>';
+    const kind = BATTERY_KIND[String(v).toLowerCase().replace(/[\s_-]/g, '')] || 'other';
+    return `<span class="batt batt-${kind}">${esc(v)}</span>`;
+  }
+
   // 0 -> "0 m", 850.4 -> "850 m", 1234 -> "1.23 km", 15400 -> "15.4 km"
   function formatDistance(m) {
     if (!Number.isFinite(m)) return '–';
@@ -418,7 +430,7 @@
 
   window.DT = {
     ist, esc, api, setStatus, header, baseLayers, markers, legend, mapPopup, safeNext,
-    formatDistance, formatArea, BOX_STYLES,
+    formatDistance, formatArea, BOX_STYLES, batteryLabel,
     recTime, istParts, matchesFilter, formatInterval, lightbox, droneBar, filterBar,
   };
 })();

@@ -91,6 +91,35 @@ test('reads include the distance flown per flight and per point', async () => {
   assert.ok(all.points.filter(p => p.trackerId === 'DIST-01').every(p => typeof p.distanceFromStartM === 'number'));
 });
 
+test('POST /api/data takes FlightId, BatteryHealth and BatteryStatus (JSON, form-data and raw image)', async () => {
+  // JSON
+  assert.equal((await postJson('/api/data', { TrackerId: 'BAT-01', Latitude: 23.05, Longitude: 72.52, FlightId: 12, BatteryHealth: 96, BatteryStatus: 'GOOD' })).status, 200);
+  // form-data with an image, numbers as text, negative value
+  const fd = new FormData();
+  for (const [k, v] of Object.entries({ TrackerId: 'BAT-01', Latitude: '23.051', Longitude: '72.521', FlightId: '12', BatteryHealth: '-5', BatteryStatus: 'LOW' })) fd.append(k, v);
+  fd.append('image', new Blob([JPEG], { type: 'image/jpeg' }), 'p.jpg');
+  assert.equal((await fetch(base + '/api/data', { method: 'POST', body: fd })).status, 200);
+  // raw image, fields in the URL, very large number
+  const raw = await fetch(`${base}/api/data?trackerId=BAT-01&lat=23.052&lon=72.522&FlightId=9007199254740991&BatteryHealth=88&BatteryStatus=CHARGING`,
+    { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: JPEG });
+  assert.equal(raw.status, 200);
+  // older reports without the fields still work
+  assert.equal((await postJson('/api/data', { TrackerId: 'BAT-01', Latitude: 23.053, Longitude: 72.523 })).status, 200);
+
+  const one = await (await fetch(base + '/api/data/BAT-01')).json();
+  assert.deepEqual(one.points.map(p => [p.flightId, p.batteryHealth, p.batteryStatus]),
+    [[12, 96, 'GOOD'], [12, -5, 'LOW'], [9007199254740991, 88, 'CHARGING'], [null, null, null]]);
+  assert.deepEqual(one.photos.map(p => [p.flightId, p.batteryHealth, p.batteryStatus]), [[12, -5, 'LOW'], [9007199254740991, 88, 'CHARGING']]);
+
+  // bad values: refused with clear messages, and no image is stored
+  const photosBefore = one.photoCount;
+  const bad = await fetch(`${base}/api/data?trackerId=BAT-01&lat=23.05&lon=72.52&FlightId=1.5&BatteryHealth=high`,
+    { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: JPEG });
+  assert.equal(bad.status, 400);
+  assert.equal((await bad.json()).message, 'FlightId must be a whole number; BatteryHealth must be a whole number');
+  assert.equal((await (await fetch(base + '/api/data/BAT-01')).json()).photoCount, photosBefore);
+});
+
 test('dashboard settings work without a key', async () => {
   const ok = await postJson('/api/data', { intervalMs: 10000 });
   assert.equal(ok.status, 200);
@@ -284,8 +313,8 @@ test('CSV export uses IST and neutralises formulas', async () => {
   const csv = await res.text();
   const lines = csv.replace(/^\uFEFF/, '').trim().split(/\r?\n/);
   assert.match(lines[0], /^"tracker_id","date_time_ist","latitude","longitude"/);
-  assert.match(lines[0], /"distance_from_start_m"$/);
-  assert.match(lines[1], /,"?0"?$/);                  // first point of a flight: 0 m from the start
+  assert.match(lines[0], /"distance_from_start_m","flight_id","battery_health","battery_status"$/);
+  assert.match(lines[1], /,"0","","",""$/);            // first point of a flight: 0 m from the start; no battery fields sent
   assert.match(lines[1], /^"EXP-01","\d\d-\d\d-\d{4} \d\d:\d\d:\d\d",/);
   assert.ok(!/,"=HYPERLINK/.test(csv));
   assert.equal((await fetch(base + '/api/export/NOPE/csv', { headers: { Cookie: session } })).status, 404);

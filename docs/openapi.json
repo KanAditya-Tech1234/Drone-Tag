@@ -81,7 +81,7 @@
           "Location & images"
         ],
         "summary": "Send a position, an image, or a dashboard setting",
-        "description": "One endpoint, three kinds of body (the type is worked out from the body itself, so a wrong\n`Content-Type` from a modem does not matter):\n\n1. **JSON position**: `TrackerId`, `Latitude`, `Longitude`, optional `Altitude`, `Timestamp`.\n   Lower-case keys (`trackerId`, `lat`, `lon`, `alt`, `ts`) also work.\n2. **form-data**: the same fields as text, plus a file field `image` (any image type, max 15 MB).\n3. **Raw image file** as the body (what the camera board sends), with the details in the URL:\n   `?trackerId=&lat=&lon=&alt=&ts=&filename=`.\n\nDashboard settings use the same endpoint: `{\"intervalMs\": 10000}` sets the default delay,\n`{\"action\": \"reset\"}` deletes all data.\n\nBase64 images inside JSON are refused. SVG is refused (it can contain scripts).",
+        "description": "One endpoint, three kinds of body (the type is worked out from the body itself, so a wrong\n`Content-Type` from a modem does not matter):\n\n1. **JSON position**: `TrackerId`, `Latitude`, `Longitude`, optional `Altitude`, `Timestamp`, `FlightId`, `BatteryHealth`, `BatteryStatus`.\n   `FlightId` and `BatteryHealth` take any whole number (no range limit); `BatteryStatus` is text up to 40 characters.\n   Lower-case keys (`trackerId`, `lat`, `lon`, `alt`, `ts`) also work.\n2. **form-data**: the same fields as text, plus a file field `image` (any image type, max 15 MB).\n3. **Raw image file** as the body (what the camera board sends), with the details in the URL:\n   `?trackerId=&lat=&lon=&alt=&ts=&filename=`.\n\nDashboard settings use the same endpoint: `{\"intervalMs\": 10000}` sets the default delay,\n`{\"action\": \"reset\"}` deletes all data.\n\nBase64 images inside JSON are refused. SVG is refused (it can contain scripts).",
         "parameters": [
           {
             "name": "trackerId",
@@ -130,6 +130,30 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "FlightId",
+            "in": "query",
+            "description": "Raw image body only: flight number (any whole number)",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "BatteryHealth",
+            "in": "query",
+            "description": "Raw image body only: battery health (any whole number)",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "BatteryStatus",
+            "in": "query",
+            "description": "Raw image body only: battery status text, e.g. GOOD, LOW",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -154,7 +178,10 @@
                     "Latitude": "23.057984",
                     "Longitude": "72.521018",
                     "Altitude": "15",
-                    "Timestamp": "2026-11-20 10:00:00"
+                    "Timestamp": "2026-11-20 10:00:00",
+                    "FlightId": 12,
+                    "BatteryHealth": 96,
+                    "BatteryStatus": "GOOD"
                   }
                 },
                 "setDelay": {
@@ -1590,6 +1617,22 @@
             "type": "string",
             "description": "Device time, IST \"YYYY-MM-DD HH:MM:SS\" (or ISO 8601 with zone, or Unix seconds)",
             "example": "2026-11-20 10:00:00"
+          },
+          "FlightId": {
+            "type": "integer",
+            "description": "Flight number: any whole number (no range limit); text \"12\" also accepted",
+            "example": 12
+          },
+          "BatteryHealth": {
+            "type": "integer",
+            "description": "Battery health: any whole number (no range limit)",
+            "example": 96
+          },
+          "BatteryStatus": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Battery status text, e.g. \"GOOD\", \"LOW\", \"CHARGING\", \"CRITICAL\"",
+            "example": "GOOD"
           }
         }
       },
@@ -1713,6 +1756,18 @@
           "gpsJump": {
             "type": "boolean",
             "description": "true: a bad GPS fix, not counted in the distance"
+          },
+          "flightId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "batteryHealth": {
+            "type": "integer",
+            "nullable": true
+          },
+          "batteryStatus": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -1924,6 +1979,18 @@
               "server"
             ],
             "description": "Whether recordedAt is the device time or the arrival time"
+          },
+          "flightId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "batteryHealth": {
+            "type": "integer",
+            "nullable": true
+          },
+          "batteryStatus": {
+            "type": "string",
+            "nullable": true
           },
           "size": {
             "type": "integer"

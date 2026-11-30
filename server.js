@@ -341,6 +341,7 @@ function formatAltitude(alt) {
 // a short network drop does not end a flight.
 const { buildSessions } = require('./lib/sessions');
 const { recordedTime } = require('./lib/time');
+const { readFlightBattery } = require('./lib/packets');
 const DEFAULT_OFFLINE_AFTER_MS = 300000;
 const OFFLINE_AFTER_MS = Number(process.env.OFFLINE_AFTER_SECONDS) > 0
   ? Math.max(10, Number(process.env.OFFLINE_AFTER_SECONDS)) * 1000
@@ -383,6 +384,9 @@ function storeReport(data, image) {
   if (!image && !hasFix) {
     return { error: 'invalid or missing coordinates (Latitude/Longitude)' };
   }
+  // FlightId, BatteryHealth, BatteryStatus (optional; checked before anything is stored).
+  const fb = readFlightBattery(data);
+  if (fb.errors.length) return { error: fb.errors.join('; ') };
 
   let photo = null;
   if (image) {
@@ -401,6 +405,7 @@ function storeReport(data, image) {
       receivedAt,
       size: image.buffer.length,
       mime: image.mime,
+      ...fb.values,
     });
   }
 
@@ -415,6 +420,7 @@ function storeReport(data, image) {
       timestamp,
       maplink: `https://maps.google.com/?q=${lat},${lon}`,
       receivedAt,
+      ...fb.values,
       photoId: photo ? photo.id : undefined,
     });
   }

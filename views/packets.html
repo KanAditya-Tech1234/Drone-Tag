@@ -61,17 +61,6 @@
   const empty = text => `<tr class="empty-row"><td colspan="12">${text}</td></tr>`;
   const num = (v, digits) => v === null || v === undefined || v === '' ? '<span class="muted">–</span>'
     : DT.esc(typeof v === 'number' ? (digits === undefined ? String(+v.toFixed(4)) : v.toFixed(digits)) : v);
-  // Battery status as a coloured label: green = fine, saffron = low, red = critical, grey = anything else.
-  const STATUS_KIND = {
-    good: 'ok', ok: 'ok', normal: 'ok', full: 'ok', healthy: 'ok', charged: 'ok',
-    low: 'warn', warning: 'warn', warn: 'warn', medium: 'warn', charging: 'warn',
-    critical: 'bad', empty: 'bad', error: 'bad', fault: 'bad', dead: 'bad', bad: 'bad',
-  };
-  const batteryStatus = v => {
-    if (v === null || v === undefined || v === '') return '<span class="muted">–</span>';
-    const kind = STATUS_KIND[String(v).toLowerCase().replace(/[\s_-]/g, '')] || 'other';
-    return `<span class="batt batt-${kind}">${DT.esc(v)}</span>`;
-  };
   const rowHtml = (p, isNew) => `
     <tr class="${isNew ? 'new-row' : ''}">
       <td>${DT.ist(DT.recTime(p))}${p.timeSource === 'server' ? ' <span class="src">(received)</span>' : ''}</td>
@@ -80,7 +69,7 @@
       <td class="num">${num(p.lat, 6)}</td><td class="num">${num(p.long, 6)}</td>
       <td class="num">${num(p.altitude)}</td><td>${num(p.altitudeReference)}</td>
       <td class="num">${num(p.deltaX)}</td><td class="num">${num(p.deltaY)}</td><td class="num">${num(p.deltaZ)}</td>
-      <td class="num">${num(p.batteryHealth)}</td><td>${batteryStatus(p.batteryStatus)}</td>
+      <td class="num">${num(p.batteryHealth)}</td><td>${DT.batteryLabel(p.batteryStatus)}</td>
     </tr>`;
 
   function setCount() {

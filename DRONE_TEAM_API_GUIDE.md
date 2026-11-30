@@ -75,6 +75,9 @@ Three ways to send. Pick whichever your hardware supports.
 | `Longitude` (`lon`, `lng`) | number, degrees | yes for a position* | −180 … 180 |
 | `Altitude` (`alt`) | number, metres | no | stored as e.g. `"15m"` |
 | `Timestamp` (`ts`, `time`) | text | no | when the reading was taken |
+| `FlightId` (`flight_id`) | whole number | no | flight number, **any whole number** (no range limit); `"12"` as text also works |
+| `BatteryHealth` (`battery_health`) | whole number | no | **any whole number** (no range limit) |
+| `BatteryStatus` (`battery_status`) | text | no | up to 40 characters, e.g. `GOOD`, `LOW`, `CHARGING`, `CRITICAL` |
 | `image` | file | no | any image format except SVG, max 15 MB |
 
 \* An image without coordinates is still stored (it just cannot be placed on the map). A request with neither an image nor valid coordinates is refused. `0,0` counts as "no GPS fix".
@@ -83,22 +86,22 @@ Three ways to send. Pick whichever your hardware supports.
 ```bash
 curl -X POST "https://drone-tag-hixr.onrender.com/api/data" \
   -H "Content-Type: application/json" \
-  -d '{"TrackerId":"TEST-DRONE-01","Latitude":"23.057984","Longitude":"72.521018","Altitude":"15","Timestamp":"2026-10-27T10:00:00Z"}'
+  -d '{"TrackerId":"TEST-DRONE-01","Latitude":"23.057984","Longitude":"72.521018","Altitude":"15","Timestamp":"2026-10-27T10:00:00Z","FlightId":12,"BatteryHealth":96,"BatteryStatus":"GOOD"}'
 ```
 
 **B) Position + image (form-data)**
 ```bash
 curl -X POST "https://drone-tag-hixr.onrender.com/api/data" \
   -F "TrackerId=TEST-DRONE-01" -F "Latitude=23.0581" -F "Longitude=72.5212" -F "Altitude=18" \
-  -F "Timestamp=2026-10-27T10:00:10Z" -F "image=@photo.jpg"
+  -F "Timestamp=2026-10-27T10:00:10Z" -F "FlightId=12" -F "BatteryHealth=95" -F "BatteryStatus=GOOD" -F "image=@photo.jpg"
 ```
 
 **C) Image as the raw body, details in the URL** (for modems that can only send one file):
 ```bash
-curl -X POST "https://drone-tag-hixr.onrender.com/api/data?trackerId=TEST-DRONE-01&lat=23.0583&lon=72.5214&alt=20&ts=2026-10-27T10:00:20Z&filename=photo.jpg" \
+curl -X POST "https://drone-tag-hixr.onrender.com/api/data?trackerId=TEST-DRONE-01&lat=23.0583&lon=72.5214&alt=20&ts=2026-10-27T10:00:20Z&filename=photo.jpg&FlightId=12&BatteryHealth=94&BatteryStatus=GOOD" \
   -H "Content-Type: image/jpeg" --data-binary @photo.jpg
 ```
-URL parameters: `trackerId`, `lat`, `lon`, `alt`, `ts` (URL-encode spaces as `%20`), `filename` (optional original name).
+URL parameters: `trackerId`, `lat`, `lon`, `alt`, `ts` (URL-encode spaces as `%20`), `filename` (optional original name), `FlightId`, `BatteryHealth`, `BatteryStatus`.
 
 Each image is a separate request. Send them one after another as they are captured; there is no video stream.
 
@@ -115,6 +118,7 @@ Each image is a separate request. Send them one after another as they are captur
 | 400 | `invalid or missing coordinates (Latitude/Longitude)` | no image and no valid position |
 | 400 | `body is not an image — send JSON, form-data, or an image file with Content-Type image/...` | the body is neither JSON nor an image |
 | 400 | `images are not accepted inside JSON ...` | base64 image in JSON (not supported) |
+| 400 | `FlightId must be a whole number` / `BatteryHealth must be a whole number` | a decimal or a word instead of a whole number |
 | 413 | `image too large (max 15 MB)` | image over 15 MB |
 
 ---

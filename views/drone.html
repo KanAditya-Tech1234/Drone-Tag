@@ -100,8 +100,8 @@
     </div>
     <div class="gps-wrap five">
       <table class="gps">
-        <thead><tr><th class="num">Latitude</th><th class="num">Longitude</th><th class="num">Altitude</th><th>Time (IST)</th></tr></thead>
-        <tbody id="gps-body"><tr class="empty-row"><td colspan="4">Choose a drone to see its GPS records.</td></tr></tbody>
+        <thead><tr><th class="num">Latitude</th><th class="num">Longitude</th><th class="num">Altitude</th><th>Time (IST)</th><th class="num">Flight ID</th><th class="num">Battery health</th><th>Battery status</th></tr></thead>
+        <tbody id="gps-body"><tr class="empty-row"><td colspan="7">Choose a drone to see its GPS records.</td></tr></tbody>
       </table>
     </div>
   </section>
@@ -254,7 +254,9 @@
     const buttons = `<div class="pop-actions">
       <button type="button" class="btn btn-outline pop-from" data-range="start" data-seq="${p.seq}">Set as start</button>
       <button type="button" class="btn btn-outline pop-to" data-range="end" data-seq="${p.seq}">Set as end</button></div>`;
-    return DT.mapPopup(id, DT.recTime(p), distLine(p.distanceFromStartM) + area + buttons);
+    const battery = (p.flightId ?? null) !== null || (p.batteryHealth ?? null) !== null || p.batteryStatus
+      ? `<br><b>Flight ID:</b> ${p.flightId ?? '–'} · <b>Battery:</b> ${p.batteryHealth ?? '–'} ${DT.batteryLabel(p.batteryStatus)}` : '';
+    return DT.mapPopup(id, DT.recTime(p), distLine(p.distanceFromStartM) + battery + area + buttons);
   }
 
   // The checkboxes are remembered in this browser; ticking one redraws at once.
@@ -509,8 +511,9 @@
     $('gps-body').innerHTML = rows.length ? rows.map(p => `
       <tr><td class="num">${p.lat.toFixed(6)}</td><td class="num">${p.lon.toFixed(6)}</td>
         <td class="num">${p.altitude ? DT.esc(p.altitude) : '--'}</td>
-        <td>${DT.ist(DT.recTime(p))}${p.timeSource === 'server' ? ' <span class="src" title="The drone sent no usable time; this is when the server received it.">(received)</span>' : ''}</td></tr>`).join('')
-      : '<tr class="empty-row"><td colspan="4">No GPS records from this drone yet.</td></tr>';
+        <td>${DT.ist(DT.recTime(p))}${p.timeSource === 'server' ? ' <span class="src" title="The drone sent no usable time; this is when the server received it.">(received)</span>' : ''}</td>
+        <td class="num">${p.flightId ?? '<span class="muted">–</span>'}</td><td class="num">${p.batteryHealth ?? '<span class="muted">–</span>'}</td><td>${DT.batteryLabel(p.batteryStatus)}</td></tr>`).join('')
+      : '<tr class="empty-row"><td colspan="7">No GPS records from this drone yet.</td></tr>';
     const all = points.filter(validFix).length;
     $('gps-note').textContent = all > GPS_ROWS
       ? `Newest first. The latest ${GPS_ROWS} of ${all} records; use All Data for the rest.`
