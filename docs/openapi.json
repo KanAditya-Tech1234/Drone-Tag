@@ -81,7 +81,7 @@
           "Location & images"
         ],
         "summary": "Send a position, an image, or a dashboard setting",
-        "description": "One endpoint, three kinds of body (the type is worked out from the body itself, so a wrong\n`Content-Type` from a modem does not matter):\n\n1. **JSON position**: `TrackerId`, `Latitude`, `Longitude`, optional `Altitude`, `Timestamp`, `FlightId`, `BatteryHealth`, `BatteryStatus`.\n   `FlightId` and `BatteryHealth` take any whole number (no range limit); `BatteryStatus` is text up to 40 characters.\n   Lower-case keys (`trackerId`, `lat`, `lon`, `alt`, `ts`) also work.\n2. **form-data**: the same fields as text, plus a file field `image` (any image type, max 15 MB).\n3. **Raw image file** as the body (what the camera board sends), with the details in the URL:\n   `?trackerId=&lat=&lon=&alt=&ts=&filename=`.\n\nDashboard settings use the same endpoint: `{\"intervalMs\": 10000}` sets the default delay,\n`{\"action\": \"reset\"}` deletes all data.\n\nBase64 images inside JSON are refused. SVG is refused (it can contain scripts).",
+        "description": "One endpoint, three kinds of body (the type is worked out from the body itself, so a wrong\n`Content-Type` from a modem does not matter):\n\n1. **JSON position**: `TrackerId`, `Latitude`, `Longitude`, optional `Altitude`, `Timestamp`, `FlightId`, `BatteryHealth`, `BatteryStatus`, `FlightAcres`, `SessionAcres`, `TotalAcres`.\n   `FlightId` and `BatteryHealth` take any whole number (no range limit); `BatteryStatus` is text up to 40 characters.\n   `FlightAcres`, `SessionAcres` and `TotalAcres` take any number, decimals allowed (e.g. `3.75`).\n   Lower-case keys (`trackerId`, `lat`, `lon`, `alt`, `ts`) also work.\n2. **form-data**: the same fields as text, plus a file field `image` (any image type, max 15 MB).\n3. **Raw image file** as the body (what the camera board sends), with the details in the URL:\n   `?trackerId=&lat=&lon=&alt=&ts=&filename=`.\n\nDashboard settings use the same endpoint: `{\"intervalMs\": 10000}` sets the default delay,\n`{\"action\": \"reset\"}` deletes all data.\n\nBase64 images inside JSON are refused. SVG is refused (it can contain scripts).",
         "parameters": [
           {
             "name": "trackerId",
@@ -154,6 +154,30 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "FlightAcres",
+            "in": "query",
+            "description": "Raw image body only: acres covered in this flight (decimals allowed)",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "SessionAcres",
+            "in": "query",
+            "description": "Raw image body only: acres covered in this session (decimals allowed)",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "TotalAcres",
+            "in": "query",
+            "description": "Raw image body only: total acres covered by the drone (decimals allowed)",
+            "schema": {
+              "type": "number"
+            }
           }
         ],
         "requestBody": {
@@ -181,7 +205,10 @@
                     "Timestamp": "2026-11-20 10:00:00",
                     "FlightId": 12,
                     "BatteryHealth": 96,
-                    "BatteryStatus": "GOOD"
+                    "BatteryStatus": "GOOD",
+                    "FlightAcres": 2.5,
+                    "SessionAcres": 7.25,
+                    "TotalAcres": 152.75
                   }
                 },
                 "setDelay": {
@@ -1633,6 +1660,21 @@
             "maxLength": 40,
             "description": "Battery status text, e.g. \"GOOD\", \"LOW\", \"CHARGING\", \"CRITICAL\"",
             "example": "GOOD"
+          },
+          "FlightAcres": {
+            "type": "number",
+            "description": "Acres covered in this flight: any number, decimals allowed; text \"2.5\" also accepted. Shown in the GPS tables",
+            "example": 2.5
+          },
+          "SessionAcres": {
+            "type": "number",
+            "description": "Acres covered in this session: any number, decimals allowed. Shown in the GPS tables",
+            "example": 7.25
+          },
+          "TotalAcres": {
+            "type": "number",
+            "description": "Total acres covered by the drone: any number, decimals allowed. Shown in the Total acres tile above the flight map",
+            "example": 152.75
           }
         }
       },
@@ -1767,6 +1809,18 @@
           },
           "batteryStatus": {
             "type": "string",
+            "nullable": true
+          },
+          "flightAcres": {
+            "type": "number",
+            "nullable": true
+          },
+          "sessionAcres": {
+            "type": "number",
+            "nullable": true
+          },
+          "totalAcres": {
+            "type": "number",
             "nullable": true
           }
         }
@@ -1990,6 +2044,18 @@
           },
           "batteryStatus": {
             "type": "string",
+            "nullable": true
+          },
+          "flightAcres": {
+            "type": "number",
+            "nullable": true
+          },
+          "sessionAcres": {
+            "type": "number",
+            "nullable": true
+          },
+          "totalAcres": {
+            "type": "number",
             "nullable": true
           },
           "size": {

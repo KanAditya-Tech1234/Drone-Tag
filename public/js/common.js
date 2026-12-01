@@ -165,6 +165,12 @@
     return `<span class="batt batt-${kind}">${esc(v)}</span>`;
   }
 
+  // Acres as the drone sent them (up to 4 decimals, Indian digit grouping); "–" when missing.
+  function acres(v) {
+    if (v === null || v === undefined || !Number.isFinite(Number(v))) return '<span class="muted">–</span>';
+    return Number(v).toLocaleString('en-IN', { maximumFractionDigits: 4 });
+  }
+
   // 0 -> "0 m", 850.4 -> "850 m", 1234 -> "1.23 km", 15400 -> "15.4 km"
   function formatDistance(m) {
     if (!Number.isFinite(m)) return '–';
@@ -430,7 +436,7 @@
 
   window.DT = {
     ist, esc, api, setStatus, header, baseLayers, markers, legend, mapPopup, safeNext,
-    formatDistance, formatArea, BOX_STYLES, batteryLabel,
+    formatDistance, formatArea, BOX_STYLES, batteryLabel, acres,
     recTime, istParts, matchesFilter, formatInterval, lightbox, droneBar, filterBar,
   };
 })();

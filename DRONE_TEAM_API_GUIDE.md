@@ -78,6 +78,9 @@ Three ways to send. Pick whichever your hardware supports.
 | `FlightId` (`flight_id`) | whole number | no | flight number, **any whole number** (no range limit); `"12"` as text also works |
 | `BatteryHealth` (`battery_health`) | whole number | no | **any whole number** (no range limit) |
 | `BatteryStatus` (`battery_status`) | text | no | up to 40 characters, e.g. `GOOD`, `LOW`, `CHARGING`, `CRITICAL` |
+| `FlightAcres` (`flight_acres`) | number | no | acres covered in this flight, **decimals allowed** (e.g. `2.5`); shown in the GPS tables |
+| `SessionAcres` (`session_acres`) | number | no | acres covered in this session, decimals allowed; shown in the GPS tables |
+| `TotalAcres` (`total_acres`) | number | no | total acres of the drone, decimals allowed; shown in the **Total acres** tile above the flight map |
 | `image` | file | no | any image format except SVG, max 15 MB |
 
 \* An image without coordinates is still stored (it just cannot be placed on the map). A request with neither an image nor valid coordinates is refused. `0,0` counts as "no GPS fix".
@@ -86,22 +89,22 @@ Three ways to send. Pick whichever your hardware supports.
 ```bash
 curl -X POST "https://drone-tag-hixr.onrender.com/api/data" \
   -H "Content-Type: application/json" \
-  -d '{"TrackerId":"TEST-DRONE-01","Latitude":"23.057984","Longitude":"72.521018","Altitude":"15","Timestamp":"2026-10-27T10:00:00Z","FlightId":12,"BatteryHealth":96,"BatteryStatus":"GOOD"}'
+  -d '{"TrackerId":"TEST-DRONE-01","Latitude":"23.057984","Longitude":"72.521018","Altitude":"15","Timestamp":"2026-10-27T10:00:00Z","FlightId":12,"BatteryHealth":96,"BatteryStatus":"GOOD","FlightAcres":2.5,"SessionAcres":7.25,"TotalAcres":152.75}'
 ```
 
 **B) Position + image (form-data)**
 ```bash
 curl -X POST "https://drone-tag-hixr.onrender.com/api/data" \
   -F "TrackerId=TEST-DRONE-01" -F "Latitude=23.0581" -F "Longitude=72.5212" -F "Altitude=18" \
-  -F "Timestamp=2026-10-27T10:00:10Z" -F "FlightId=12" -F "BatteryHealth=95" -F "BatteryStatus=GOOD" -F "image=@photo.jpg"
+  -F "Timestamp=2026-10-27T10:00:10Z" -F "FlightId=12" -F "BatteryHealth=95" -F "BatteryStatus=GOOD" -F "FlightAcres=2.5" -F "SessionAcres=7.25" -F "TotalAcres=152.75" -F "image=@photo.jpg"
 ```
 
 **C) Image as the raw body, details in the URL** (for modems that can only send one file):
 ```bash
-curl -X POST "https://drone-tag-hixr.onrender.com/api/data?trackerId=TEST-DRONE-01&lat=23.0583&lon=72.5214&alt=20&ts=2026-10-27T10:00:20Z&filename=photo.jpg&FlightId=12&BatteryHealth=94&BatteryStatus=GOOD" \
+curl -X POST "https://drone-tag-hixr.onrender.com/api/data?trackerId=TEST-DRONE-01&lat=23.0583&lon=72.5214&alt=20&ts=2026-10-27T10:00:20Z&filename=photo.jpg&FlightId=12&BatteryHealth=94&BatteryStatus=GOOD&FlightAcres=2.5&SessionAcres=7.25&TotalAcres=152.75" \
   -H "Content-Type: image/jpeg" --data-binary @photo.jpg
 ```
-URL parameters: `trackerId`, `lat`, `lon`, `alt`, `ts` (URL-encode spaces as `%20`), `filename` (optional original name), `FlightId`, `BatteryHealth`, `BatteryStatus`.
+URL parameters: `trackerId`, `lat`, `lon`, `alt`, `ts` (URL-encode spaces as `%20`), `filename` (optional original name), `FlightId`, `BatteryHealth`, `BatteryStatus`, `FlightAcres`, `SessionAcres`, `TotalAcres`.
 
 Each image is a separate request. Send them one after another as they are captured; there is no video stream.
 

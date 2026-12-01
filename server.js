@@ -341,7 +341,7 @@ function formatAltitude(alt) {
 // a short network drop does not end a flight.
 const { buildSessions } = require('./lib/sessions');
 const { recordedTime } = require('./lib/time');
-const { readFlightBattery } = require('./lib/packets');
+const { readFlightBattery, readAcres } = require('./lib/packets');
 const DEFAULT_OFFLINE_AFTER_MS = 300000;
 const OFFLINE_AFTER_MS = Number(process.env.OFFLINE_AFTER_SECONDS) > 0
   ? Math.max(10, Number(process.env.OFFLINE_AFTER_SECONDS)) * 1000
@@ -386,7 +386,10 @@ function storeReport(data, image) {
   }
   // FlightId, BatteryHealth, BatteryStatus (optional; checked before anything is stored).
   const fb = readFlightBattery(data);
-  if (fb.errors.length) return { error: fb.errors.join('; ') };
+  // FlightAcres, SessionAcres, TotalAcres (optional numbers, decimals allowed).
+  const acres = readAcres(data);
+  const fieldErrors = [...fb.errors, ...acres.errors];
+  if (fieldErrors.length) return { error: fieldErrors.join('; ') };
 
   let photo = null;
   if (image) {
@@ -406,6 +409,7 @@ function storeReport(data, image) {
       size: image.buffer.length,
       mime: image.mime,
       ...fb.values,
+      ...acres.values,
     });
   }
 
@@ -421,6 +425,7 @@ function storeReport(data, image) {
       maplink: `https://maps.google.com/?q=${lat},${lon}`,
       receivedAt,
       ...fb.values,
+      ...acres.values,
       photoId: photo ? photo.id : undefined,
     });
   }

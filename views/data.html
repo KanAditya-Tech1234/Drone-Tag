@@ -19,8 +19,8 @@
   <div id="status" class="hidden"></div>
   <div class="gps-wrap tall">
     <table class="gps">
-      <thead><tr><th class="num">Latitude</th><th class="num">Longitude</th><th class="num">Altitude</th><th>Time (IST)</th><th class="num">Flight ID</th><th class="num">Battery health</th><th>Battery status</th></tr></thead>
-      <tbody id="rows"><tr class="empty-row"><td colspan="7">Loading GPS records…</td></tr></tbody>
+      <thead><tr><th class="num">Latitude</th><th class="num">Longitude</th><th class="num">Altitude</th><th>Time (IST)</th><th class="num">Flight ID</th><th class="num">Battery health</th><th>Battery status</th><th class="num">Flight acres</th><th class="num">Session acres</th></tr></thead>
+      <tbody id="rows"><tr class="empty-row"><td colspan="9">Loading GPS records…</td></tr></tbody>
     </table>
   </div>
   <p class="muted" style="font-size:13px;margin:0">The server keeps the latest 1000 GPS records of all drones together; older ones are removed automatically.
@@ -36,7 +36,7 @@
   let points = [];          // newest first
   let filter = { date: '', from: '', to: '' };
   DT.filterBar($('filter'), f => { filter = f; render(); });
-  const empty = text => `<tr class="empty-row"><td colspan="7">${text}</td></tr>`;
+  const empty = text => `<tr class="empty-row"><td colspan="9">${text}</td></tr>`;
 
   if (!trackerId) {
     $('rows').innerHTML = empty('Choose a drone above to see its GPS records.');
@@ -55,7 +55,8 @@
       <tr><td class="num">${p.lat.toFixed(6)}</td><td class="num">${p.lon.toFixed(6)}</td>
         <td class="num">${p.altitude ? DT.esc(p.altitude) : '--'}</td>
         <td>${DT.ist(DT.recTime(p))}${p.timeSource === 'server' ? ' <span class="src">(received)</span>' : ''}</td>
-        <td class="num">${p.flightId ?? '<span class="muted">–</span>'}</td><td class="num">${p.batteryHealth ?? '<span class="muted">–</span>'}</td><td>${DT.batteryLabel(p.batteryStatus)}</td></tr>`).join('');
+        <td class="num">${p.flightId ?? '<span class="muted">–</span>'}</td><td class="num">${p.batteryHealth ?? '<span class="muted">–</span>'}</td><td>${DT.batteryLabel(p.batteryStatus)}</td>
+        <td class="num">${DT.acres(p.flightAcres)}</td><td class="num">${DT.acres(p.sessionAcres)}</td></tr>`).join('');
   }
 
   async function load() {

@@ -120,6 +120,33 @@ test('POST /api/data takes FlightId, BatteryHealth and BatteryStatus (JSON, form
   assert.equal((await (await fetch(base + '/api/data/BAT-01')).json()).photoCount, photosBefore);
 });
 
+test('POST /api/data takes FlightAcres, SessionAcres and TotalAcres (decimals allowed)', async () => {
+  // JSON numbers with decimals
+  assert.equal((await postJson('/api/data', { TrackerId: 'ACRE-01', Latitude: 23.05, Longitude: 72.52, FlightAcres: 2.5, SessionAcres: 7.25, TotalAcres: 152.75 })).status, 200);
+  // form-data: numbers as text, whole numbers too
+  const fd = new FormData();
+  for (const [k, v] of Object.entries({ TrackerId: 'ACRE-01', Latitude: '23.051', Longitude: '72.521', FlightAcres: '3', SessionAcres: '8.125', TotalAcres: '153.5' })) fd.append(k, v);
+  assert.equal((await fetch(base + '/api/data', { method: 'POST', body: fd })).status, 200);
+  // raw image, fields in the URL
+  const raw = await fetch(`${base}/api/data?trackerId=ACRE-01&lat=23.052&lon=72.522&FlightAcres=0.75&SessionAcres=9&TotalAcres=154.0001`,
+    { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: JPEG });
+  assert.equal(raw.status, 200);
+  // older reports without the fields still work
+  assert.equal((await postJson('/api/data', { TrackerId: 'ACRE-01', Latitude: 23.053, Longitude: 72.523 })).status, 200);
+
+  const one = await (await fetch(base + '/api/data/ACRE-01')).json();
+  assert.deepEqual(one.points.map(p => [p.flightAcres, p.sessionAcres, p.totalAcres]),
+    [[2.5, 7.25, 152.75], [3, 8.125, 153.5], [0.75, 9, 154.0001], [null, null, null]]);
+  assert.deepEqual(one.photos.map(p => [p.flightAcres, p.sessionAcres, p.totalAcres]), [[0.75, 9, 154.0001]]);
+
+  // not a number: refused with a clear message, nothing stored
+  const bad = await postJson('/api/data', { TrackerId: 'ACRE-01', Latitude: 23.05, Longitude: 72.52, FlightAcres: 'two', TotalAcres: '12,5' });
+  assert.equal(bad.status, 400);
+  assert.equal((await bad.json()).message,
+    'FlightAcres must be a number (decimals allowed, e.g. 3.75); TotalAcres must be a number (decimals allowed, e.g. 3.75)');
+  assert.equal((await (await fetch(base + '/api/data/ACRE-01')).json()).pointCount, 4);
+});
+
 test('dashboard settings work without a key', async () => {
   const ok = await postJson('/api/data', { intervalMs: 10000 });
   assert.equal(ok.status, 200);
@@ -313,8 +340,8 @@ test('CSV export uses IST and neutralises formulas', async () => {
   const csv = await res.text();
   const lines = csv.replace(/^\uFEFF/, '').trim().split(/\r?\n/);
   assert.match(lines[0], /^"tracker_id","date_time_ist","latitude","longitude"/);
-  assert.match(lines[0], /"distance_from_start_m","flight_id","battery_health","battery_status"$/);
-  assert.match(lines[1], /,"0","","",""$/);            // first point of a flight: 0 m from the start; no battery fields sent
+  assert.match(lines[0], /"distance_from_start_m","flight_id","battery_health","battery_status","flight_acres","session_acres","total_acres"$/);
+  assert.match(lines[1], /,"0","","","","","",""$/);   // first point of a flight: 0 m from the start; no battery / acres fields sent
   assert.match(lines[1], /^"EXP-01","\d\d-\d\d-\d{4} \d\d:\d\d:\d\d",/);
   assert.ok(!/,"=HYPERLINK/.test(csv));
   assert.equal((await fetch(base + '/api/export/NOPE/csv', { headers: { Cookie: session } })).status, 404);

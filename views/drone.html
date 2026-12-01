@@ -69,9 +69,9 @@
         <div class="sub" id="d-sebox-sub"></div>
       </div>
       <div class="dist-tile">
-        <div class="label"><span id="area-swatch"></span><span id="l-area">Flight area box</span></div>
-        <div class="value" id="d-area">–</div>
-        <div class="sub" id="d-area-sub"></div>
+        <div class="label" id="l-acres">Total acres</div>
+        <div class="value" id="d-acres">–</div>
+        <div class="sub" id="d-acres-sub"></div>
       </div>
     </div>
     <div class="page-head hidden" id="dist-foot" style="align-items:center">
@@ -100,8 +100,8 @@
     </div>
     <div class="gps-wrap five">
       <table class="gps">
-        <thead><tr><th class="num">Latitude</th><th class="num">Longitude</th><th class="num">Altitude</th><th>Time (IST)</th><th class="num">Flight ID</th><th class="num">Battery health</th><th>Battery status</th></tr></thead>
-        <tbody id="gps-body"><tr class="empty-row"><td colspan="7">Choose a drone to see its GPS records.</td></tr></tbody>
+        <thead><tr><th class="num">Latitude</th><th class="num">Longitude</th><th class="num">Altitude</th><th>Time (IST)</th><th class="num">Flight ID</th><th class="num">Battery health</th><th>Battery status</th><th class="num">Flight acres</th><th class="num">Session acres</th></tr></thead>
+        <tbody id="gps-body"><tr class="empty-row"><td colspan="9">Choose a drone to see its GPS records.</td></tr></tbody>
       </table>
     </div>
   </section>
@@ -129,7 +129,6 @@
     startEnd: { rect: null, toggle: $('show-sebox'), style: DT.BOX_STYLES.startEnd },
   };
   const swatch = s => `<span style="display:inline-block;width:14px;height:10px;border:2px ${s.dashArray.startsWith('3') ? 'dotted' : 'dashed'} ${s.color};border-radius:2px"></span>`;
-  $('area-swatch').innerHTML = swatch(DT.BOX_STYLES.area);
   $('se-swatch').innerHTML = swatch(DT.BOX_STYLES.startEnd);
   const dots = L.layerGroup().addTo(map);
   const marks = { start: null, arrow: null, end: null };
@@ -302,7 +301,6 @@
     $('l-flown').textContent = sel ? 'Distance flown in range' : 'Distance flown';
     $('l-straight').textContent = sel ? 'Straight line, range start → end' : 'Straight line start → end';
     $('l-sebox').textContent = sel ? 'Range start–end box' : 'Start–end box';
-    $('l-area').textContent = sel ? 'Area of range' : 'Flight area box';
     $('d-flown').textContent = km(d.flownM);
     $('d-flown-sub').textContent = d.avgSpeedKmh == null
       ? (sel ? 'Sum of every GPS hop in the range' : 'Sum of every GPS hop along the path')
@@ -310,8 +308,16 @@
     $('d-straight').textContent = km(d.straightLineM);
     $('d-sebox').textContent = km(d.startEndBox.alongSidesM);
     $('d-sebox-sub').textContent = `${km(d.startEndBox.eastWestM)} east–west + ${km(d.startEndBox.northSouthM)} north–south`;
-    $('d-area').textContent = DT.formatArea(d.areaBox.areaM2);
-    $('d-area-sub').textContent = `${km(d.areaBox.widthM)} wide × ${km(d.areaBox.heightM)} tall`;
+    // Total acres: the TotalAcres the drone sent, from the newest point of this flight
+    // (or, with a range selected, from the range's end point or the last one before it).
+    let acresPt = null;
+    for (const p of shownPts) {
+      if (p.seq > toSeq) break;
+      if (p.totalAcres !== null && p.totalAcres !== undefined) acresPt = p;
+    }
+    $('l-acres').textContent = sel ? 'Total acres at range end' : 'Total acres';
+    $('d-acres').innerHTML = DT.acres(acresPt ? acresPt.totalAcres : null);
+    $('d-acres-sub').textContent = acresPt ? `Sent by the drone · ${DT.ist(DT.recTime(acresPt)).slice(11)}` : 'Not sent by this drone yet';
     $('dist-panel').classList.toggle('selected', Boolean(sel));
 
     if (sel) {
@@ -512,8 +518,9 @@
       <tr><td class="num">${p.lat.toFixed(6)}</td><td class="num">${p.lon.toFixed(6)}</td>
         <td class="num">${p.altitude ? DT.esc(p.altitude) : '--'}</td>
         <td>${DT.ist(DT.recTime(p))}${p.timeSource === 'server' ? ' <span class="src" title="The drone sent no usable time; this is when the server received it.">(received)</span>' : ''}</td>
-        <td class="num">${p.flightId ?? '<span class="muted">–</span>'}</td><td class="num">${p.batteryHealth ?? '<span class="muted">–</span>'}</td><td>${DT.batteryLabel(p.batteryStatus)}</td></tr>`).join('')
-      : '<tr class="empty-row"><td colspan="7">No GPS records from this drone yet.</td></tr>';
+        <td class="num">${p.flightId ?? '<span class="muted">–</span>'}</td><td class="num">${p.batteryHealth ?? '<span class="muted">–</span>'}</td><td>${DT.batteryLabel(p.batteryStatus)}</td>
+        <td class="num">${DT.acres(p.flightAcres)}</td><td class="num">${DT.acres(p.sessionAcres)}</td></tr>`).join('')
+      : '<tr class="empty-row"><td colspan="9">No GPS records from this drone yet.</td></tr>';
     const all = points.filter(validFix).length;
     $('gps-note').textContent = all > GPS_ROWS
       ? `Newest first. The latest ${GPS_ROWS} of ${all} records; use All Data for the rest.`
